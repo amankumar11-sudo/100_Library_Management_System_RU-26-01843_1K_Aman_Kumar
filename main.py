@@ -1,36 +1,24 @@
-# Store all books in a list
+import csv
+import os
+
 books = []
 
-
-# Load books from text file
+# Load books from CSV file
 def load_books():
-    try:
-        with open("library.txt", "r") as file:
-            for line in file:
-                data = line.strip().split("|")
-
-                # Store each book as a dictionary
-                book = {
-                    "id": data[0],
-                    "title": data[1],
-                    "author": data[2],
-                    "status": data[3]
-                }
-
+    if os.path.exists("library.csv"):
+        with open("library.csv", "r", newline="") as file:
+            reader = csv.DictReader(file)
+            for book in reader:
                 books.append(book)
 
-    except FileNotFoundError:
-        pass
 
-
-# Save all books to text file
+# Save books to CSV file
 def save_books():
-    with open("library.txt", "w") as file:
-        for book in books:
-            file.write(
-                f"{book['id']}|{book['title']}|"
-                f"{book['author']}|{book['status']}\n"
-            )
+    with open("library.csv", "w", newline="") as file:
+        fields = ["id", "title", "author", "status"]
+        writer = csv.DictWriter(file, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(books)
 
 
 # Add a new book
@@ -38,8 +26,12 @@ def add_book():
     title = input("Title: ")
     author = input("Author: ")
 
-    # Generate a new book ID
-    book_id = "B" + str(101 + len(books))
+    numbers = [
+        int(book["id"][1:])
+        for book in books
+        if book["id"].startswith("B") and book["id"][1:].isdigit()
+    ]
+    book_id = "B" + str(max(numbers, default=100) + 1)
 
     book = {
         "id": book_id,
@@ -49,71 +41,80 @@ def add_book():
     }
 
     books.append(book)
-    print(f"Book added. ID: {book_id} | {title} | {author} | Available")
+    print("Book added successfully. ID:", book_id)
 
 
-# Issue a book to a member
+# Issue a book
 def issue_book():
     book_id = input("Book ID: ")
 
     for book in books:
         if book["id"] == book_id:
-
-            # Check if book is already issued
             if book["status"] == "Issued":
                 print("Book is already issued.")
                 return
 
             member = input("Member: ")
             book["status"] = "Issued"
-
-            # Count available books
-            count = 0
-            for b in books:
-                if b["status"] == "Available":
-                    count += 1
-
-            print(f"Book {book_id} issued to {member}. Status: Issued")
-            print(f"Available books: {count}")
+            print("Book issued to", member)
             return
 
-    print(f"Book ID {book_id} not found.")
+    print("Book ID not found.")
 
 
-# Return an issued book
+# Return a book
 def return_book():
     book_id = input("Book ID: ")
 
     for book in books:
         if book["id"] == book_id:
+            if book["status"] == "Available":
+                print("Book is already available.")
+                return
+
             book["status"] = "Available"
-            print(f"Book {book_id} returned. Status: Available")
+            print("Book returned successfully.")
             return
 
-    print(f"Book ID {book_id} not found.")
+    print("Book ID not found.")
 
 
 # Search books by title or author
 def search_book():
-    key = input("Search by title/author: ").lower()
+    key = input("Search title/author: ").lower()
+    found = False
 
     for book in books:
         if key in book["title"].lower() or key in book["author"].lower():
-            print(f"{book['id']} | {book['title']} | {book['author']} | {book['status']}")
+            print(
+                book["id"], "|", book["title"],
+                "|", book["author"], "|", book["status"]
+            )
+            found = True
+
+    if not found:
+        print("No book found.")
 
 
 # Display all books
 def view_all():
+    if not books:
+        print("No books available.")
+        return
+
     for book in books:
-        print(f"{book['id']} | {book['title']} | {book['author']} | {book['status']}")
+        print(
+            book["id"], "|", book["title"],
+            "|", book["author"], "|", book["status"]
+        )
 
 
-# Main program starts here
+# Main program
 load_books()
 
 while True:
     print("\n===== LIBRARY MANAGEMENT SYSTEM =====")
-    print("\n1. Add Book")
+    print("1. Add Book")
     print("2. Issue Book")
     print("3. Return Book")
     print("4. Search Book")
@@ -134,7 +135,8 @@ while True:
         view_all()
     elif choice == "6":
         save_books()
-        print("Saved & Exited!")
+        print("Data saved successfully!")
+        print("Thank you for using Library Management System.")
         break
     else:
         print("Invalid option!")
