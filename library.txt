@@ -1,2 +1,0 @@
-B101|Python Basics|Mark Lutz|Available
-B102|Data Science|Wes McKinney|Available
